@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>วันนี้กินอะไรดี?</title>
+  <style>
+    :root {
+      --bg: #fff7ed;
+      --card: #ffffff;
+      --primary: #f97316;
+      --primary-dark: #ea580c;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #fed7aa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Sarabun", "Noto Sans Thai", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .app { width: 100%; max-width: 480px; }
+    h1 { text-align: center; margin: 0 0 4px; font-size: 1.8rem; }
+    .sub { text-align: center; color: var(--muted); margin: 0 0 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.08);
+    }
+    .result { text-align: center; padding: 28px 16px; }
+    .emoji { font-size: 4rem; line-height: 1; margin-bottom: 8px; }
+    .menu-name { font-size: 1.9rem; font-weight: 700; min-height: 2.4rem; }
+    .menu-cat { color: var(--muted); margin-top: 4px; min-height: 1.4rem; }
+    .spinning .menu-name { color: var(--muted); }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+    }
+    .btn-main {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 16px;
+      transition: transform .1s, background .2s;
+    }
+    .btn-main:hover { background: var(--primary-dark); }
+    .btn-main:active { transform: scale(0.97); }
+    .btn-main:disabled { opacity: .6; cursor: not-allowed; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 8px 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; }
+    .add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .add-row input, .add-row select {
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .add-row input { flex: 1 1 140px; min-width: 0; }
+    .btn-add { background: #16a34a; color: #fff; padding: 10px 18px; font-weight: 600; }
+    .history { list-style: none; padding: 0; margin: 0; }
+    .history li {
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--line);
+      display: flex;
+      justify-content: space-between;
+    }
+    .history li:last-child { border-bottom: none; }
+    .history small { color: var(--muted); }
+    .empty { color: var(--muted); text-align: center; margin: 0; }
+    .menu-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      background: #ffedd5;
+      border-radius: 999px;
+      padding: 4px 6px 4px 12px;
+      font-size: .9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tag button {
+      background: transparent;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 0 6px;
+    }
+    .tag button:hover { color: #dc2626; }
+    .link-reset {
+      background: none;
+      color: var(--muted);
+      text-decoration: underline;
+      font-size: .85rem;
+      margin-top: 10px;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>🍽️ วันนี้กินอะไรดี?</h1>
+    <p class="sub">คิดไม่ออก ให้เราสุ่มให้</p>
+
+    <section class="card result" id="resultCard">
+      <div class="emoji" id="emoji">🤔</div>
+      <div class="menu-name" id="menuName">กดปุ่มด้านล่างเลย!</div>
+      <div class="menu-cat" id="menuCat"></div>
+      <button class="btn-main" id="randomBtn">🎲 สุ่มเมนู</button>
+    </section>
+
+    <section class="card">
+      <h2>เลือกประเภทอาหาร</h2>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="card">
+      <h2>➕ เพิ่มเมนูของคุณเอง</h2>
+      <div class="add-row">
+        <input type="text" id="newName" placeholder="เช่น ข้าวมันไก่" maxlength="40">
+        <select id="newCat"></select>
+        <button class="btn-add" id="addBtn">เพิ่ม</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>เมนูทั้งหมด (<span id="count">0</span>)</h2>
+      <div class="menu-list" id="menuList"></div>
+      <button class="link-reset" id="resetBtn">รีเซ็ตเป็นเมนูเริ่มต้น</button>
+    </section>
+
+    <section class="card">
+      <h2>🕘 ประวัติการสุ่ม</h2>
+      <ul class="history" id="history"></ul>
+      <p class="empty" id="historyEmpty">ยังไม่มีประวัติ</p>
+    </section>
+  </main>
+
+  <script>
+    // ---------- ข้อมูลเริ่มต้น ----------
+    const CATEGORIES = ["ทั้งหมด", "ข้าว", "เส้น", "กับข้าว", "ของทอด/ย่าง", "ของหวาน"];
+
+    const EMOJI = {
+      "ข้าว": "🍚",
+      "เส้น": "🍜",
+      "กับข้าว": "🍲",
+      "ของทอด/ย่าง": "🍗",
+      "ของหวาน": "🍧"
+    };
+
+    const DEFAULT_MENUS = [
+      { name: "ข้าวกะเพราหมูสับไข่ดาว", cat: "ข้าว" },
+      { name: "ข้าวมันไก่", cat: "ข้าว" },
+      { name: "ข้าวผัดกุ้ง", cat: "ข้าว" },
+      { name: "ข้าวหมูทอดกระเทียม", cat: "ข้าว" },
+      { name: "ข้าวไข่เจียวหมูสับ", cat: "ข้าว" },
+      { name: "ก๋วยเตี๋ยวเรือ", cat: "เส้น" },
+      { name: "ผัดไทยกุ้งสด", cat: "เส้น" },
+      { name: "ราดหน้า", cat: "เส้น" },
+      { name: "บะหมี่เกี๊ยวหมูแดง", cat: "เส้น" },
+      { name: "ผัดซีอิ๊ว", cat: "เส้น" },
+      { name: "ต้มยำกุ้ง", cat: "กับข้าว" },
+      { name: "แกงเขียวหวานไก่", cat: "กับข้าว" },
+      { name: "ส้มตำ + ไก่ย่าง", cat: "กับข้าว" },
+      { name: "ลาบหมู", cat: "กับข้าว" },
+      { name: "ไก่ทอดหาดใหญ่", cat: "ของทอด/ย่าง" },
+      { name: "หมูปิ้ง + ข้าวเหนียว", cat: "ของทอด/ย่าง" },
+      { name: "ปลาทอดน้ำปลา", cat: "ของทอด/ย่าง" },
+      { name: "บิงซู", cat: "ของหวาน" },
+      { name: "ข้าวเหนียวมะม่วง", cat: "ของหวาน" },
+      { name: "ไอศกรีมกะทิ", cat: "ของหวาน" }
+    ];
+
+    const KEY_MENUS = "foodRandom.menus";
+    const KEY_HISTORY = "foodRandom.history";
+
+    // ---------- สถานะ ----------
+    let menus = load(KEY_MENUS, DEFAULT_MENUS);
+    let history = load(KEY_HISTORY, []);
+    let selectedCat = "ทั้งหมด";
+    let spinning = false;
+
+    // ---------- ตัวช่วย ----------
+    function load(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function save() {
+      try {
+        localStorage.setItem(KEY_MENUS, JSON.stringify(menus));
+        localStorage.setItem(KEY_HISTORY, JSON.stringify(history));
+      } catch (e) { /* ใช้งานต่อได้แม้บันทึกไม่ได้ */ }
+    }
+    const $ = (id) => document.getElementById(id);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const pool = () =>
+      selectedCat === "ทั้งหมด" ? menus : menus.filter((m) => m.cat === selectedCat);
+
+    // ---------- แสดงผล ----------
+    function renderChips() {
+      $("chips").innerHTML = "";
+      CATEGORIES.forEach((c) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (c === selectedCat ? " active" : "");
+        b.textContent = c;
+        b.onclick = () => { selectedCat = c; renderChips(); };
+        $("chips").appendChild(b);
+      });
+    }
+
+    function renderCatSelect() {
+      $("newCat").innerHTML = CATEGORIES.slice(1)
+        .map((c) => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function renderMenuList() {
+      $("count").textContent = menus.length;
+      $("menuList").innerHTML = "";
+      menus.forEach((m, i) => {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = m.name;
+        const del = document.createElement("button");
+        del.textContent = "×";
+        del.title = "ลบเมนูนี้";
+        del.onclick = () => { menus.splice(i, 1); save(); renderMenuList(); };
+        tag.appendChild(del);
+        $("menuList").appendChild(tag);
+      });
+    }
+
+    function renderHistory() {
+      const ul = $("history");
+      ul.innerHTML = "";
+      $("historyEmpty").style.display = history.length ? "none" : "block";
+      history.slice(0, 8).forEach((h) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = `${EMOJI[h.cat] || "🍽️"} ${h.name}`;
+        const time = document.createElement("small");
+        time.textContent = h.time;
+        li.append(name, time);
+        ul.appendChild(li);
+      });
+    }
+
+    // ---------- สุ่มเมนู ----------
+    function randomMenu() {
+      if (spinning) return;
+      const list = pool();
+      if (list.length === 0) {
+        $("emoji").textContent = "😅";
+        $("menuName").textContent = "ไม่มีเมนูในหมวดนี้";
+        $("menuCat").textContent = "ลองเพิ่มเมนูหรือเลือกหมวดอื่น";
+        return;
+      }
+
+      spinning = true;
+      $("randomBtn").disabled = true;
+      $("resultCard").classList.add("spinning");
+
+      // เอฟเฟกต์เมนูวิ่งสลับ ๆ ก่อนหยุด
+      let ticks = 0;
+      const total = 18;
+      const timer = setInterval(() => {
+        const m = pick(list);
+        $("emoji").textContent = EMOJI[m.cat] || "🍽️";
+        $("menuName").textContent = m.name;
+        $("menuCat").textContent = "";
+        ticks++;
+        if (ticks >= total) {
+          clearInterval(timer);
+          finish(pick(list));
+        }
+      }, 80);
+    }
+
+    function finish(m) {
+      $("emoji").textContent = EMOJI[m.cat] || "🍽️";
+      $("menuName").textContent = m.name;
+      $("menuCat").textContent = "หมวด: " + m.cat;
+      $("resultCard").classList.remove("spinning");
+      $("randomBtn").disabled = false;
+      $("randomBtn").textContent = "🎲 สุ่มใหม่";
+      spinning = false;
+
+      const time = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+      history.unshift({ name: m.name, cat: m.cat, time });
+      history = history.slice(0, 30);
+      save();
+      renderHistory();
+    }
+
+    // ---------- เพิ่ม / รีเซ็ต ----------
+    function addMenu() {
+      const name = $("newName").value.trim();
+      if (!name) { $("newName").focus(); return; }
+      if (menus.some((m) => m.name === name)) {
+        alert("มีเมนูนี้อยู่แล้ว");
+        return;
+      }
+      menus.push({ name, cat: $("newCat").value });
+      $("newName").value = "";
+      save();
+      renderMenuList();
+    }
+
+    function resetMenus() {
+      if (!confirm("รีเซ็ตเมนูและประวัติทั้งหมดเป็นค่าเริ่มต้น?")) return;
+      menus = DEFAULT_MENUS.map((m) => ({ ...m }));
+      history = [];
+      save();
+      renderMenuList();
+      renderHistory();
+    }
+
+    // ---------- เริ่มทำงาน ----------
+    $("randomBtn").onclick = randomMenu;
+    $("addBtn").onclick = addMenu;
+    $("newName").addEventListener("keydown", (e) => { if (e.key === "Enter") addMenu(); });
+    $("resetBtn").onclick = resetMenus;
+
+    renderChips();
+    renderCatSelect();
+    renderMenuList();
+    renderHistory();
+  </script>
+</body>
+</html>
